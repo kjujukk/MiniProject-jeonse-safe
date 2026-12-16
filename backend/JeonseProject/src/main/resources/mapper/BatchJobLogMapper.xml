@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="org.cloud.jeonse.mapper.BatchJobLogMapper">
+
+    <!-- 배치 작업 시작 기록 -->
+    <insert id="insertJob"
+        parameterType="org.cloud.jeonse.dto.BatchJobLogDTO"
+        useGeneratedKeys="true"
+        keyProperty="batchJobLogId"
+        keyColumn="batch_job_log_id">
+
+        INSERT INTO batch_job_log (
+            job_name,
+            sgg_cd,
+            target_ym,
+            status,
+            total_count,
+            fetched_count,
+            saved_count,
+            failed_count,
+            retry_count,
+            error_message,
+            started_at,
+            finished_at
+        )
+        VALUES (
+            #{jobName},
+            #{sggCd},
+            #{targetYm},
+            #{status},
+            #{totalCount},
+            #{fetchedCount},
+            #{savedCount},
+            #{failedCount},
+            #{retryCount},
+            #{errorMessage},
+            #{startedAt},
+            #{finishedAt}
+        )
+
+    </insert>
+
+
+    <!-- 배치 작업 종료 기록 -->
+    <update id="updateJob">
+
+    UPDATE batch_job_log
+
+    SET
+        status = #{status},
+        total_count = #{totalCount},
+        fetched_count = #{fetchedCount},
+        saved_count = #{savedCount},
+        failed_count = #{failedCount},
+        retry_count = #{retryCount},
+        error_message = #{errorMessage},
+        finished_at = #{finishedAt},
+        updated_at = CURRENT_TIMESTAMP
+
+    WHERE batch_job_log_id = #{batchJobLogId}
+
+</update>
+
+
+    <!-- 배치 ID로 조회 -->
+    <select id="findById"
+        resultType="org.cloud.jeonse.dto.BatchJobLogDTO">
+
+        SELECT *
+        FROM batch_job_log
+        WHERE batch_job_log_id = #{batchJobLogId}
+
+    </select>
+
+
+    <!-- 최근 배치 이력 조회 -->
+    <select id="findRecentJobs"
+        resultType="org.cloud.jeonse.dto.BatchJobLogDTO">
+
+        SELECT *
+        FROM batch_job_log
+        ORDER BY batch_job_log_id DESC
+        LIMIT #{limit}
+
+    </select>
+
+
+    <!-- 재실행이 필요한 최신 실패 이력 조회 -->
+	<select id="findFailedJobs"
+	    resultType="org.cloud.jeonse.dto.BatchJobLogDTO">
+	
+	    SELECT b.*
+	    FROM batch_job_log b
+	    WHERE b.status = 'FAILED'
+	      AND NOT EXISTS (
+	          SELECT 1
+	          FROM batch_job_log n
+	          WHERE n.job_name = b.job_name
+	            AND n.sgg_cd = b.sgg_cd
+	            AND n.target_ym = b.target_ym
+	            AND n.batch_job_log_id &gt; b.batch_job_log_id
+	      )
+	    ORDER BY b.batch_job_log_id DESC
+	    LIMIT #{limit}
+	
+	</select>
+    
+    <!-- 동일한 수집 범위의 후속 실행 이력 확인 -->
+	<select id="countLaterJobs"
+	    parameterType="org.cloud.jeonse.dto.BatchJobLogDTO"
+	    resultType="int">
+	
+	    SELECT COUNT(*)
+	    FROM batch_job_log
+	    WHERE job_name = #{jobName}
+	      AND sgg_cd = #{sggCd}
+	      AND target_ym = #{targetYm}
+	      AND batch_job_log_id &gt; #{batchJobLogId}
+	
+	</select>
+
+</mapper>

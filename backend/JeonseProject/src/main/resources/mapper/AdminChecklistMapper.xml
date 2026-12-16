@@ -1,0 +1,233 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="org.cloud.jeonse.mapper.AdminChecklistMapper">
+
+    <!-- 공통 조회 컬럼 -->
+
+    <sql id="checklistColumns">
+
+        checklist_item_id AS item_id,
+
+        stage,
+
+        title,
+
+        description,
+
+        link_url,
+
+        requirement_type,
+
+        is_active,
+
+        sort_order,
+
+        created_at,
+
+        updated_at
+
+    </sql>
+
+
+    <!-- 전체 체크리스트 조회 -->
+
+    <select id="findAllItems"
+            resultType="org.cloud.jeonse.dto.AdminChecklistResponseDTO">
+
+        SELECT
+
+            <include refid="checklistColumns"/>
+
+        FROM checklist_item
+
+        ORDER BY
+
+            CASE stage
+
+                WHEN 'BEFORE_CONTRACT' THEN 1
+
+                WHEN 'CONTRACT_DAY' THEN 2
+
+                WHEN 'MOVE_IN' THEN 3
+
+                WHEN 'AFTER_CONTRACT' THEN 4
+
+                ELSE 5
+
+            END,
+
+            sort_order ASC,
+
+            checklist_item_id ASC
+
+    </select>
+
+
+    <!-- 특정 체크리스트 조회 -->
+
+    <select id="findById"
+            resultType="org.cloud.jeonse.dto.AdminChecklistResponseDTO">
+
+        SELECT
+
+            <include refid="checklistColumns"/>
+
+        FROM checklist_item
+
+        WHERE checklist_item_id = #{itemId}
+
+    </select>
+
+
+    <!-- 수정 대상 잠금 -->
+
+    <select id="findByIdForUpdate"
+            resultType="org.cloud.jeonse.dto.AdminChecklistResponseDTO">
+
+        SELECT
+
+            <include refid="checklistColumns"/>
+
+        FROM checklist_item
+
+        WHERE checklist_item_id = #{itemId}
+
+        FOR UPDATE
+
+    </select>
+
+
+    <!-- 정렬 순서 중복 확인 -->
+
+    <select id="countDuplicateSortOrder"
+            resultType="int">
+
+        SELECT COUNT(*)
+
+        FROM checklist_item
+
+        WHERE stage = #{stage}
+
+          AND sort_order = #{sortOrder}
+
+        <if test="excludeItemId != null">
+
+            AND checklist_item_id != #{excludeItemId}
+
+        </if>
+
+    </select>
+
+
+    <!-- 해당 없음 상태인 회원 기록 확인 -->
+
+    <select id="countNotApplicableRecords"
+            resultType="int">
+
+        SELECT COUNT(*)
+
+        FROM member_checklist
+
+        WHERE checklist_item_id = #{itemId}
+
+          AND check_status = 'NOT_APPLICABLE'
+
+    </select>
+
+
+    <!-- 신규 체크리스트 등록 -->
+
+    <insert id="insertItem"
+            parameterType="org.cloud.jeonse.dto.AdminChecklistResponseDTO"
+            useGeneratedKeys="true"
+            keyProperty="itemId"
+            keyColumn="checklist_item_id">
+
+        INSERT INTO checklist_item (
+
+            stage,
+
+            title,
+
+            description,
+
+            link_url,
+
+            requirement_type,
+
+            is_active,
+
+            sort_order
+
+        ) VALUES (
+
+            #{stage},
+
+            #{title},
+
+            #{description},
+
+            #{linkUrl},
+
+            #{requirementType},
+
+            #{isActive},
+
+            #{sortOrder}
+
+        )
+
+    </insert>
+
+
+    <!-- 체크리스트 수정 -->
+
+    <update id="updateItem"
+            parameterType="org.cloud.jeonse.dto.AdminChecklistResponseDTO">
+
+        UPDATE checklist_item
+
+        SET
+
+            stage = #{stage},
+
+            title = #{title},
+
+            description = #{description},
+
+            link_url = #{linkUrl},
+
+            requirement_type = #{requirementType},
+
+            sort_order = #{sortOrder},
+
+            updated_at = CURRENT_TIMESTAMP
+
+        WHERE checklist_item_id = #{itemId}
+
+    </update>
+
+
+    <!-- 활성화 및 비활성화 -->
+
+    <update id="updateStatus">
+
+        UPDATE checklist_item
+
+        SET
+
+            is_active = #{isActive},
+
+            updated_at = CURRENT_TIMESTAMP
+
+        WHERE checklist_item_id = #{itemId}
+
+          AND is_active != #{isActive}
+
+    </update>
+
+</mapper>

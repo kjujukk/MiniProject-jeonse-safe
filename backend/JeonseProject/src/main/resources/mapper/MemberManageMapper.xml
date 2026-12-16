@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="org.cloud.jeonse.mapper.MemberManageMapper">
+
+    <!-- 활성 회원 확인 및 잠금 -->
+
+    <select id="lockActiveMember" resultType="long">
+
+        SELECT member_id
+
+        FROM member
+
+        WHERE member_id = #{memberId}
+          AND is_deleted = 0
+
+        FOR UPDATE
+
+    </select>
+
+    <!-- 현재 비밀번호 조회 -->
+
+    <select id="findPasswordHash" resultType="string">
+
+        SELECT password_hash
+
+        FROM member
+
+        WHERE member_id = #{memberId}
+          AND is_deleted = 0
+
+    </select>
+
+    <!-- 현재 닉네임 조회 -->
+
+    <select id="findNickname" resultType="string">
+
+        SELECT nickname
+
+        FROM member
+
+        WHERE member_id = #{memberId}
+          AND is_deleted = 0
+
+    </select>
+
+    <!-- 닉네임 중복 확인 -->
+
+    <select id="countDuplicateNickname" resultType="int">
+
+        SELECT COUNT(*)
+
+        FROM member
+
+        WHERE nickname = #{nickname}
+          AND member_id != #{memberId}
+
+    </select>
+
+    <!-- 닉네임 변경 -->
+
+    <update id="updateNickname">
+
+        UPDATE member
+
+        SET nickname = #{nickname},
+            updated_at = CURRENT_TIMESTAMP
+
+        WHERE member_id = #{memberId}
+          AND is_deleted = 0
+
+    </update>
+
+    <!-- 비밀번호 변경 -->
+
+    <update id="updatePassword">
+
+        UPDATE member
+
+        SET password_hash = #{passwordHash},
+            updated_at = CURRENT_TIMESTAMP
+
+        WHERE member_id = #{memberId}
+          AND is_deleted = 0
+
+    </update>
+
+    <!-- 회원탈퇴 -->
+
+    <update id="withdrawMember">
+
+        UPDATE member
+
+        SET is_deleted = 1,
+            password_hash = NULL,
+            updated_at = CURRENT_TIMESTAMP
+
+        WHERE member_id = #{memberId}
+          AND is_deleted = 0
+
+    </update>
+
+</mapper>

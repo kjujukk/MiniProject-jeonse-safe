@@ -1,0 +1,41 @@
+# Gradle
+.gradle/
+build/
+
+# Eclipse / STS
+bin/
+.metadata/
+.settings/
+.classpath
+.project
+.factorypath
+.springBeans
+.sts4-cache/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Secret configuration
+application-secret.properties
+application-secret.yml
+application-local.properties
+application-local.yml
+
+# Logs
+logs/
+*.log
+
+# Private keys
+*.pem
+*.key
+*.p12
+*.jks
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Documents
+HELP.md

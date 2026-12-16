@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="org.cloud.jeonse.mapper.ChecklistMapper">
+
+    <!-- 공통 체크리스트 정렬 -->
+    <sql id="checklistOrder">
+        ORDER BY
+            CASE c.stage
+                WHEN 'BEFORE_CONTRACT' THEN 1
+                WHEN 'CONTRACT_DAY' THEN 2
+                WHEN 'MOVE_IN' THEN 3
+                WHEN 'AFTER_CONTRACT' THEN 4
+                ELSE 5
+            END,
+            c.sort_order ASC,
+            c.checklist_item_id ASC
+    </sql>
+
+
+    <!-- 전체 활성 체크리스트 조회 -->
+    <select id="findActiveItems"
+            resultType="org.cloud.jeonse.dto.ChecklistResponseDTO">
+
+        SELECT
+            c.checklist_item_id AS item_id,
+            c.stage,
+            c.title,
+            c.description,
+            c.link_url,
+            c.requirement_type,
+            c.sort_order,
+            'PENDING' AS check_status,
+            NULL AS checked_at
+        FROM checklist_item c
+        WHERE c.is_active = 1
+
+        <include refid="checklistOrder"/>
+
+    </select>
+
+
+    <!-- 회원별 체크리스트 및 상태 조회 -->
+    <select id="findMemberItems"
+            resultType="org.cloud.jeonse.dto.ChecklistResponseDTO">
+
+        SELECT
+            c.checklist_item_id AS item_id,
+            c.stage,
+            c.title,
+            c.description,
+            c.link_url,
+            c.requirement_type,
+            c.sort_order,
+            COALESCE(m.check_status, 'PENDING')
+                AS check_status,
+            m.checked_at
+        FROM checklist_item c
+        LEFT JOIN member_checklist m
+            ON c.checklist_item_id = m.checklist_item_id
+            AND m.member_id = #{memberId}
+        WHERE c.is_active = 1
+
+        <include refid="checklistOrder"/>
+
+    </select>
+
+
+    <!-- 개별 활성 체크리스트 항목 조회 -->
+    <select id="findActiveItemById"
+            resultType="org.cloud.jeonse.dto.ChecklistItemDTO">
+
+        SELECT
+            checklist_item_id,
+            stage,
+            title,
+            description,
+            link_url,
+            requirement_type,
+            is_active,
+            sort_order,
+            created_at,
+            updated_at
+        FROM checklist_item
+        WHERE checklist_item_id = #{itemId}
+          AND is_active = 1
+
+    </select>
+
+
+    <!-- 회원별 체크 상태 저장 및 수정 -->
+    <insert id="upsertMemberChecklist"
+            parameterType="org.cloud.jeonse.dto.MemberChecklistDTO">
+
+        INSERT INTO member_checklist (
+            member_id,
+            checklist_item_id,
+            check_status,
+            checked_at
+        )
+        VALUES (
+            #{memberId},
+            #{checklistItemId},
+            #{checkStatus},
+            #{checkedAt}
+        ) AS incoming
+
+        ON DUPLICATE KEY UPDATE
+
+            checked_at = CASE
+                WHEN incoming.check_status = 'COMPLETED'
+                     AND member_checklist.check_status = 'COMPLETED'
+                THEN COALESCE(
+                    member_checklist.checked_at,
+                    incoming.checked_at
+                )
+                ELSE incoming.checked_at
+            END,
+
+            check_status = incoming.check_status
+
+    </insert>
+
+
+    <!-- 회원의 개별 체크 상태 조회 -->
+    <select id="findMemberChecklist"
+            resultType="org.cloud.jeonse.dto.MemberChecklistDTO">
+
+        SELECT
+            member_checklist_id,
+            member_id,
+            checklist_item_id,
+            check_status,
+            checked_at,
+            created_at,
+            updated_at
+        FROM member_checklist
+        WHERE member_id = #{memberId}
+          AND checklist_item_id = #{itemId}
+
+    </select>
+    
+    <!-- 회원별 체크 상태 전체 초기화 -->
+	<delete id="deleteByMemberId">
+	
+	    DELETE FROM member_checklist
+	    WHERE member_id = #{memberId}
+	
+	</delete>
+
+</mapper>

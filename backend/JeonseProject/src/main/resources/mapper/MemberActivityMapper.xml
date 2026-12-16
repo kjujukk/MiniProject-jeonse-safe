@@ -1,0 +1,230 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="org.cloud.jeonse.mapper.MemberActivityMapper">
+
+    <!-- =====================================
+         게시글 공통 조회 컬럼
+         ===================================== -->
+
+    <sql id="boardColumns">
+
+        b.board_id,
+        b.category,
+        b.title,
+
+        CASE
+            WHEN m.member_id IS NULL
+                OR m.is_deleted = 1
+            THEN '탈퇴회원'
+            ELSE m.nickname
+        END AS author_name,
+
+        b.view_count,
+
+        (
+            SELECT COUNT(*)
+            FROM board_comment bc
+            WHERE bc.board_id = b.board_id
+              AND bc.is_deleted = 0
+        ) AS comment_count,
+
+        (
+            SELECT COUNT(*)
+            FROM board_like bl
+            WHERE bl.board_id = b.board_id
+        ) AS like_count,
+
+        b.created_at
+
+    </sql>
+
+    <!-- =====================================
+         회원 활동 요약
+         ===================================== -->
+
+    <select id="findSummary"
+        resultType="org.cloud.jeonse.dto.MemberActivitySummaryDTO">
+
+        SELECT
+
+            (
+                SELECT COUNT(*)
+                FROM diagnosis d
+                WHERE d.member_id = #{memberId}
+            ) AS diagnosis_count,
+
+            (
+                SELECT COUNT(*)
+                FROM board b
+                WHERE b.member_id = #{memberId}
+                  AND b.is_deleted = 0
+            ) AS board_count,
+
+            (
+                SELECT COUNT(*)
+                FROM board_comment bc
+                INNER JOIN board b
+                    ON bc.board_id = b.board_id
+                WHERE bc.member_id = #{memberId}
+                  AND bc.is_deleted = 0
+                  AND b.is_deleted = 0
+            ) AS comment_count,
+
+            (
+                SELECT COUNT(*)
+                FROM board_like bl
+                INNER JOIN board b
+                    ON bl.board_id = b.board_id
+                WHERE bl.member_id = #{memberId}
+                  AND b.is_deleted = 0
+            ) AS like_count
+
+    </select>
+
+    <!-- =====================================
+         작성한 게시글 목록
+         ===================================== -->
+
+    <select id="findMyBoards"
+        resultType="org.cloud.jeonse.dto.BoardListResponseDTO">
+
+        SELECT
+
+            <include refid="boardColumns"/>
+
+        FROM board b
+
+        LEFT JOIN member m
+            ON b.member_id = m.member_id
+
+        WHERE b.member_id = #{memberId}
+          AND b.is_deleted = 0
+
+        ORDER BY
+            b.created_at DESC,
+            b.board_id DESC
+
+        LIMIT #{size}
+        OFFSET #{offset}
+
+    </select>
+
+    <!-- 작성한 게시글 개수 -->
+
+    <select id="countMyBoards" resultType="long">
+
+        SELECT COUNT(*)
+
+        FROM board
+
+        WHERE member_id = #{memberId}
+          AND is_deleted = 0
+
+    </select>
+
+    <!-- =====================================
+         작성한 댓글 목록
+         ===================================== -->
+
+    <select id="findMyComments"
+        resultType="org.cloud.jeonse.dto.MemberCommentResponseDTO">
+
+        SELECT
+            bc.board_comment_id AS comment_id,
+            bc.board_id,
+            b.title AS board_title,
+            b.category,
+            bc.parent_id,
+            bc.content,
+            bc.created_at,
+            bc.updated_at
+
+        FROM board_comment bc
+
+        INNER JOIN board b
+            ON bc.board_id = b.board_id
+
+        WHERE bc.member_id = #{memberId}
+          AND bc.is_deleted = 0
+          AND b.is_deleted = 0
+
+        ORDER BY
+            bc.created_at DESC,
+            bc.board_comment_id DESC
+
+        LIMIT #{size}
+        OFFSET #{offset}
+
+    </select>
+
+    <!-- 작성한 댓글 개수 -->
+
+    <select id="countMyComments" resultType="long">
+
+        SELECT COUNT(*)
+
+        FROM board_comment bc
+
+        INNER JOIN board b
+            ON bc.board_id = b.board_id
+
+        WHERE bc.member_id = #{memberId}
+          AND bc.is_deleted = 0
+          AND b.is_deleted = 0
+
+    </select>
+
+    <!-- =====================================
+         좋아요한 게시글 목록
+         ===================================== -->
+
+    <select id="findMyLikes"
+        resultType="org.cloud.jeonse.dto.MemberLikedBoardResponseDTO">
+
+        SELECT
+
+            <include refid="boardColumns"/>,
+
+            bl.created_at AS liked_at
+
+        FROM board_like bl
+
+        INNER JOIN board b
+            ON bl.board_id = b.board_id
+
+        LEFT JOIN member m
+            ON b.member_id = m.member_id
+
+        WHERE bl.member_id = #{memberId}
+          AND b.is_deleted = 0
+
+        ORDER BY
+            bl.created_at DESC,
+            bl.board_like_id DESC
+
+        LIMIT #{size}
+        OFFSET #{offset}
+
+    </select>
+
+    <!-- 좋아요한 게시글 개수 -->
+
+    <select id="countMyLikes" resultType="long">
+
+        SELECT COUNT(*)
+
+        FROM board_like bl
+
+        INNER JOIN board b
+            ON bl.board_id = b.board_id
+
+        WHERE bl.member_id = #{memberId}
+          AND b.is_deleted = 0
+
+    </select>
+
+</mapper>

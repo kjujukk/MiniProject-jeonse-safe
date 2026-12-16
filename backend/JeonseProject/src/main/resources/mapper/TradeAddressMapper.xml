@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="org.cloud.jeonse.mapper.TradeAddressMapper">
+
+    <!-- 전체 법정동코드 조회 -->
+    <select id="findByFullCd"
+        resultType="org.cloud.jeonse.dto.TradeAddressDTO">
+
+        SELECT
+            full_cd,
+            sgg_cd,
+            umd_cd,
+            umd_nm,
+            full_nm
+        FROM legal_dong_code
+        WHERE full_cd = #{fullCd}
+          AND is_active = 1
+          AND region_level IN ('UMD', 'RI')
+
+    </select>
+
+
+    <!-- 시군구코드 및 법정동명 조회 -->
+    <select id="findBySggCdAndUmdNm"
+        resultType="org.cloud.jeonse.dto.TradeAddressDTO">
+
+        SELECT
+            full_cd,
+            sgg_cd,
+            umd_cd,
+            umd_nm,
+            full_nm
+        FROM legal_dong_code
+        WHERE sgg_cd = #{sggCd}
+          AND umd_nm = #{umdNm}
+          AND region_level = 'UMD'
+          AND is_active = 1
+
+        ORDER BY full_cd
+
+    </select>
+
+</mapper>

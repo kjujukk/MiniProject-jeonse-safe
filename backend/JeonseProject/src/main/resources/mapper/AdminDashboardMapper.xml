@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="org.cloud.jeonse.mapper.AdminDashboardMapper">
+
+    <!-- 관리자 대시보드 전체 통계 -->
+
+    <select id="findDashboardStats"
+            resultType="org.cloud.jeonse.dto.AdminDashboardStatsDTO">
+
+        SELECT
+
+            <!-- 전체 가입 회원 -->
+
+            (
+                SELECT COUNT(*)
+                FROM member
+            ) AS total_member_count,
+
+            <!-- 활성 회원 -->
+
+            (
+                SELECT COUNT(*)
+                FROM member
+                WHERE is_deleted = 0
+            ) AS active_member_count,
+
+            <!-- 탈퇴 회원 -->
+
+            (
+                SELECT COUNT(*)
+                FROM member
+                WHERE is_deleted = 1
+            ) AS deleted_member_count,
+
+            <!-- 활성 관리자 -->
+
+            (
+                SELECT COUNT(*)
+                FROM member
+                WHERE role = 'ADMIN'
+                  AND is_deleted = 0
+            ) AS admin_member_count,
+
+            <!-- 누적 저장 진단 -->
+
+            (
+                SELECT COUNT(*)
+                FROM diagnosis
+            ) AS diagnosis_count,
+
+            <!-- 활성 게시글 -->
+
+            (
+                SELECT COUNT(*)
+                FROM board
+                WHERE is_deleted = 0
+            ) AS board_count,
+
+            <!-- 활성 댓글 -->
+
+            (
+                SELECT COUNT(*)
+
+                FROM board_comment c
+
+                INNER JOIN board b
+                    ON c.board_id = b.board_id
+
+                WHERE c.is_deleted = 0
+                  AND b.is_deleted = 0
+
+            ) AS comment_count,
+
+            <!-- 활성 게시글 좋아요 -->
+
+            (
+                SELECT COUNT(*)
+
+                FROM board_like l
+
+                INNER JOIN board b
+                    ON l.board_id = b.board_id
+
+                WHERE b.is_deleted = 0
+
+            ) AS like_count,
+
+            <!-- 활성 체크리스트 항목 -->
+
+            (
+                SELECT COUNT(*)
+                FROM checklist_item
+                WHERE is_active = 1
+            ) AS checklist_item_count,
+
+            <!-- 매매 실거래가 -->
+
+            (
+                SELECT COUNT(*)
+                FROM sale_trade
+            ) AS sale_trade_count,
+
+            <!-- 전월세 실거래가 -->
+
+            (
+                SELECT COUNT(*)
+                FROM rent_trade
+            ) AS rent_trade_count,
+
+            <!-- 지역 통계 -->
+
+            (
+                SELECT COUNT(*)
+                FROM region_stats
+            ) AS region_stats_count,
+
+            <!-- 전체 배치 실행 -->
+
+            (
+                SELECT COUNT(*)
+                FROM batch_job_log
+            ) AS total_batch_count,
+
+            <!-- 배치 성공 -->
+
+            (
+                SELECT COUNT(*)
+                FROM batch_job_log
+                WHERE status = 'SUCCESS'
+            ) AS success_batch_count,
+
+            <!-- 배치 실패 -->
+
+            (
+                SELECT COUNT(*)
+                FROM batch_job_log
+                WHERE status = 'FAILED'
+            ) AS failed_batch_count,
+
+            <!-- 배치 실행 중 -->
+
+            (
+                SELECT COUNT(*)
+                FROM batch_job_log
+                WHERE status = 'RUNNING'
+            ) AS running_batch_count
+
+    </select>
+
+</mapper>

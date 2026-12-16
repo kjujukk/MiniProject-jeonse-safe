@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="org.cloud.jeonse.mapper.SaleTradeMapper">
+
+    <!-- 기존 수집 범위 삭제 -->
+    <delete id="deleteByPartition">
+
+        DELETE FROM sale_trade
+        WHERE sgg_cd = #{sggCd}
+          AND deal_ym = #{dealYm}
+          AND house_type = #{houseType}
+
+    </delete>
+
+
+    <!-- 매매 실거래가 일괄 저장 -->
+    <insert id="insertBatch">
+
+        INSERT INTO sale_trade (
+            house_type,
+            house_sub_type,
+            sgg_cd,
+            umd_cd,
+            full_cd,
+            umd_nm,
+            land_type,
+            jibun_raw,
+            jibun_main,
+            jibun_sub,
+            apt_seq,
+            building_nm,
+            building_dong,
+            exclu_use_ar,
+            land_ar,
+            floor,
+            build_year,
+            deal_amount,
+            deal_date,
+            deal_ym,
+            dealing_gbn,
+            land_leasehold_gbn,
+            is_canceled,
+            canceled_date,
+            trade_hash
+        )
+
+        VALUES
+
+        <foreach collection="list"
+                 item="item"
+                 separator=",">
+
+            (
+                #{item.houseType},
+                #{item.houseSubType},
+                #{item.sggCd},
+                #{item.umdCd},
+                #{item.fullCd},
+                #{item.umdNm},
+                #{item.landType},
+                #{item.jibunRaw},
+                #{item.jibunMain},
+                #{item.jibunSub},
+                #{item.aptSeq},
+                #{item.buildingNm},
+                #{item.buildingDong},
+                #{item.excluUseAr},
+                #{item.landAr},
+                #{item.floor},
+                #{item.buildYear},
+                #{item.dealAmount},
+                #{item.dealDate},
+                #{item.dealYm},
+                #{item.dealingGbn},
+                #{item.landLeaseholdGbn},
+                #{item.isCanceled},
+                #{item.canceledDate},
+                #{item.tradeHash}
+            )
+
+        </foreach>
+
+    </insert>
+
+
+    <!-- 저장된 거래 건수 조회 -->
+    <select id="countByPartition"
+            resultType="int">
+
+        SELECT COUNT(*)
+        FROM sale_trade
+        WHERE sgg_cd = #{sggCd}
+          AND deal_ym = #{dealYm}
+          AND house_type = #{houseType}
+
+    </select>
+
+</mapper>

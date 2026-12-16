@@ -1,0 +1,50 @@
+# 환경변수 및 비밀 설정
+.env
+.env.*
+!.env.example
+application-secret.properties
+application-secret.yml
+application-local.properties
+application-local.yml
+
+# Backend
+.gradle/
+build/
+bin/
+.settings/
+.metadata/
+.classpath
+.project
+.factorypath
+.springBeans
+.sts4-cache/
+
+# Frontend
+node_modules/
+dist/
+dist-ssr/
+coverage/
+
+# IDE
+.vscode/
+.idea/
+*.iml
+
+# 로그
+logs/
+*.log
+
+# 비밀키
+*.pem
+*.key
+*.p12
+*.jks
+
+# 백업
+backup/
+local-backup/
+*.dump
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,270 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="org.cloud.jeonse.mapper.AdminCommentMapper">
+
+    <!-- =====================================
+         공통 검색 조건
+         ===================================== -->
+
+    <sql id="commentSearchCondition">
+
+        <where>
+
+            <!-- 게시글 ID 필터 -->
+
+            <if test="boardId != null">
+
+                AND bc.board_id = #{boardId}
+
+            </if>
+
+            <!-- 삭제 여부 -->
+
+            <choose>
+
+                <when test='status == "ACTIVE"'>
+
+                    AND bc.is_deleted = 0
+
+                </when>
+
+                <when test='status == "DELETED"'>
+
+                    AND bc.is_deleted = 1
+
+                </when>
+
+            </choose>
+
+            <!-- 댓글 및 대댓글 구분 -->
+
+            <choose>
+
+                <when test='commentType == "COMMENT"'>
+
+                    AND bc.parent_id IS NULL
+
+                </when>
+
+                <when test='commentType == "REPLY"'>
+
+                    AND bc.parent_id IS NOT NULL
+
+                </when>
+
+            </choose>
+
+            <!-- 검색어 -->
+
+            <if test="keyword != null and keyword != ''">
+
+                <choose>
+
+                    <when test='searchType == "content"'>
+
+                        AND bc.content LIKE
+                            CONCAT('%', #{keyword}, '%')
+
+                    </when>
+
+                    <when test='searchType == "author"'>
+
+                        AND m.nickname LIKE
+                            CONCAT('%', #{keyword}, '%')
+
+                    </when>
+
+                    <when test='searchType == "boardTitle"'>
+
+                        AND b.title LIKE
+                            CONCAT('%', #{keyword}, '%')
+
+                    </when>
+
+                    <otherwise>
+
+                        AND (
+
+                            bc.content LIKE
+                                CONCAT('%', #{keyword}, '%')
+
+                            OR m.nickname LIKE
+                                CONCAT('%', #{keyword}, '%')
+
+                            OR b.title LIKE
+                                CONCAT('%', #{keyword}, '%')
+
+                        )
+
+                    </otherwise>
+
+                </choose>
+
+            </if>
+
+        </where>
+
+    </sql>
+
+
+    <!-- =====================================
+         관리자 댓글 목록 조회
+         ===================================== -->
+
+    <select id="findComments"
+            parameterType="org.cloud.jeonse.dto.AdminCommentSearchDTO"
+            resultType="org.cloud.jeonse.dto.AdminCommentResponseDTO">
+
+        SELECT
+
+            bc.board_comment_id AS comment_id,
+
+            bc.board_id,
+
+            bc.member_id,
+
+            bc.parent_id,
+
+            b.title AS board_title,
+
+            b.category,
+
+            b.is_deleted AS board_deleted,
+
+            CASE
+
+                WHEN m.member_id IS NULL
+                    THEN '탈퇴회원'
+
+                ELSE m.nickname
+
+            END AS author_name,
+
+            CASE
+
+                WHEN m.member_id IS NULL
+                    OR m.is_deleted = 1
+
+                    THEN TRUE
+
+                ELSE FALSE
+
+            END AS author_deleted,
+
+            bc.content,
+
+            bc.is_deleted,
+
+            (
+                SELECT COUNT(*)
+
+                FROM board_comment reply
+
+                WHERE reply.parent_id =
+                    bc.board_comment_id
+
+                  AND reply.board_id = bc.board_id
+
+                  AND reply.is_deleted = 0
+
+            ) AS reply_count,
+
+            bc.created_at,
+
+            bc.updated_at
+
+        FROM board_comment bc
+
+        INNER JOIN board b
+
+            ON bc.board_id = b.board_id
+
+        LEFT JOIN member m
+
+            ON bc.member_id = m.member_id
+
+        <include refid="commentSearchCondition"/>
+
+        ORDER BY
+
+            bc.created_at DESC,
+
+            bc.board_comment_id DESC
+
+        LIMIT #{size}
+
+        OFFSET #{offset}
+
+    </select>
+
+
+    <!-- =====================================
+         전체 댓글 수 조회
+         ===================================== -->
+
+    <select id="countComments"
+            parameterType="org.cloud.jeonse.dto.AdminCommentSearchDTO"
+            resultType="long">
+
+        SELECT COUNT(*)
+
+        FROM board_comment bc
+
+        INNER JOIN board b
+
+            ON bc.board_id = b.board_id
+
+        LEFT JOIN member m
+
+            ON bc.member_id = m.member_id
+
+        <include refid="commentSearchCondition"/>
+
+    </select>
+
+
+    <!-- =====================================
+         댓글 존재 여부 확인
+         ===================================== -->
+
+    <select id="existsComment"
+            resultType="boolean">
+
+        SELECT EXISTS (
+
+            SELECT 1
+
+            FROM board_comment
+
+            WHERE board_comment_id = #{commentId}
+
+        )
+
+    </select>
+
+
+    <!-- =====================================
+         관리자 댓글 삭제
+         ===================================== -->
+
+    <update id="deleteComment">
+
+        UPDATE board_comment
+
+        SET
+
+            is_deleted = 1,
+
+            updated_at = CURRENT_TIMESTAMP
+
+        WHERE board_comment_id = #{commentId}
+
+          AND is_deleted = 0
+
+    </update>
+
+</mapper>

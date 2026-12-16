@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="org.cloud.jeonse.mapper.RentTradeMapper">
+
+    <!-- 기존 수집 범위 삭제 -->
+    <delete id="deleteByPartition">
+
+        DELETE FROM rent_trade
+        WHERE sgg_cd = #{sggCd}
+          AND deal_ym = #{dealYm}
+          AND house_type = #{houseType}
+
+    </delete>
+
+
+    <!-- 전월세 실거래가 일괄 저장 -->
+    <insert id="insertBatch">
+
+        INSERT INTO rent_trade (
+            house_type,
+            house_sub_type,
+            sgg_cd,
+            umd_cd,
+            full_cd,
+            umd_nm,
+            land_type,
+            jibun_raw,
+            jibun_main,
+            jibun_sub,
+            apt_seq,
+            building_nm,
+            building_dong,
+            road_address_detail,
+            exclu_use_ar,
+            floor,
+            build_year,
+            deposit,
+            monthly_rent,
+            deal_date,
+            deal_ym,
+            contract_type,
+            contract_term,
+            pre_deposit,
+            pre_monthly_rent,
+            use_rr_right,
+            trade_hash
+        )
+
+        VALUES
+
+        <foreach collection="list"
+                 item="item"
+                 separator=",">
+
+            (
+                #{item.houseType},
+                #{item.houseSubType},
+                #{item.sggCd},
+                #{item.umdCd},
+                #{item.fullCd},
+                #{item.umdNm},
+                #{item.landType},
+                #{item.jibunRaw},
+                #{item.jibunMain},
+                #{item.jibunSub},
+                #{item.aptSeq},
+                #{item.buildingNm},
+                #{item.buildingDong},
+                #{item.roadAddressDetail},
+                #{item.excluUseAr},
+                #{item.floor},
+                #{item.buildYear},
+                #{item.deposit},
+                #{item.monthlyRent},
+                #{item.dealDate},
+                #{item.dealYm},
+                #{item.contractType},
+                #{item.contractTerm},
+                #{item.preDeposit},
+                #{item.preMonthlyRent},
+                #{item.useRrRight},
+                #{item.tradeHash}
+            )
+
+        </foreach>
+
+    </insert>
+
+
+    <!-- 저장된 거래 건수 조회 -->
+    <select id="countByPartition"
+            resultType="int">
+
+        SELECT COUNT(*)
+        FROM rent_trade
+        WHERE sgg_cd = #{sggCd}
+          AND deal_ym = #{dealYm}
+          AND house_type = #{houseType}
+
+    </select>
+
+</mapper>

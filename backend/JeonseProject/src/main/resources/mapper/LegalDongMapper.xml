@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="org.cloud.jeonse.mapper.LegalDongMapper">
+
+    <select id="findBySggCd"
+            resultType="org.cloud.jeonse.dto.LegalDongDTO">
+        SELECT
+            full_cd,
+            sgg_cd,
+            umd_cd,
+            full_nm,
+            sido_nm,
+            sigungu_nm,
+            umd_nm,
+            ri_nm,
+            region_level,
+            is_active,
+            is_collect_target
+        FROM legal_dong_code
+        WHERE sgg_cd = #{sggCd}
+          AND region_level = 'UMD'
+          AND is_active = 1
+        ORDER BY full_cd
+    </select>
+
+    <select id="countAll" resultType="int">
+        SELECT COUNT(*)
+        FROM legal_dong_code
+    </select>
+
+	<!-- 법정동코드 기반 읍면동명 조회 -->
+	<select id="findUmdNmByFullCd"
+	    resultType="java.lang.String">
+	
+	    SELECT umd_nm
+	    FROM legal_dong_code
+	    WHERE full_cd = #{fullCd}
+	
+	</select>
+</mapper>

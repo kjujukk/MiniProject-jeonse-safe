@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="org.cloud.jeonse.mapper.OfficialPriceMapper">
+
+    <!-- PNU 기준 유효한 최신 캐시 조회 -->
+    <select id="findByPnu"
+        resultType="org.cloud.jeonse.dto.OfficialPriceDTO">
+
+        SELECT *
+        FROM official_price
+        WHERE pnu = #{pnu}
+          AND fetched_at >= #{cutoff}
+          AND fetched_at = (
+              SELECT MAX(fetched_at)
+              FROM official_price
+              WHERE pnu = #{pnu}
+          )
+
+        ORDER BY
+            base_year DESC,
+            base_month DESC,
+            building_dong,
+            unit_ho
+
+    </select>
+
+
+    <!-- 공시가격 저장 및 갱신 -->
+    <insert id="upsertOfficialPrice"
+        parameterType="org.cloud.jeonse.dto.OfficialPriceDTO">
+
+        INSERT INTO official_price (
+            pnu,
+            full_cd,
+            land_type,
+            jibun_main,
+            jibun_sub,
+            building_nm,
+            building_dong,
+            unit_ho,
+            exclu_use_ar,
+            base_year,
+            base_month,
+            price_won,
+            fetched_at,
+            aphus_code,
+            house_type_cd,
+            house_type_nm,
+            floor_nm,
+            registry_type_cd,
+            source_updated_date
+        )
+        VALUES (
+            #{pnu},
+            #{fullCd},
+            #{landType},
+            #{jibunMain},
+            #{jibunSub},
+            #{buildingNm},
+            #{buildingDong},
+            #{unitHo},
+            #{excluUseAr},
+            #{baseYear},
+            #{baseMonth},
+            #{priceWon},
+            #{fetchedAt},
+            #{aphusCode},
+            #{houseTypeCd},
+            #{houseTypeNm},
+            #{floorNm},
+            #{registryTypeCd},
+            #{sourceUpdatedDate}
+        ) AS incoming
+
+        ON DUPLICATE KEY UPDATE
+
+            full_cd = incoming.full_cd,
+            land_type = incoming.land_type,
+            jibun_main = incoming.jibun_main,
+            jibun_sub = incoming.jibun_sub,
+            building_nm = incoming.building_nm,
+            exclu_use_ar = incoming.exclu_use_ar,
+            price_won = incoming.price_won,
+            fetched_at = incoming.fetched_at,
+            house_type_cd = incoming.house_type_cd,
+            house_type_nm = incoming.house_type_nm,
+            floor_nm = incoming.floor_nm,
+            source_updated_date =
+                incoming.source_updated_date
+
+    </insert>
+
+</mapper>

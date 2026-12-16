@@ -1,0 +1,244 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="org.cloud.jeonse.mapper.RegionStatsMapper">
+
+    <!-- 기존 월간 통계 삭제 -->
+    <delete id="deleteByRegionAndMonth">
+
+        DELETE FROM region_stats
+        WHERE LEFT(full_cd, 5) = #{sggCd}
+          AND stat_ym = #{statYm}
+
+    </delete>
+
+
+    <!-- 지역별 월간 통계 산출 및 저장 -->
+    <insert id="insertMonthlyStats">
+
+        INSERT INTO region_stats (
+            full_cd,
+            house_type,
+            stat_ym,
+            avg_sale_price,
+            median_sale_price,
+            avg_sale_price_per_m2,
+            avg_jeonse_deposit,
+            median_jeonse_deposit,
+            avg_jeonse_price_per_m2,
+            avg_jeonse_ratio,
+            sale_count,
+            jeonse_count,
+            calculated_at
+        )
+
+        WITH sale_ranked AS (
+
+            SELECT
+                full_cd,
+                house_type,
+                deal_amount,
+                exclu_use_ar,
+
+                ROW_NUMBER() OVER (
+                    PARTITION BY full_cd, house_type
+                    ORDER BY deal_amount, sale_trade_id
+                ) AS rn,
+
+                COUNT(*) OVER (
+                    PARTITION BY full_cd, house_type
+                ) AS cnt
+
+            FROM sale_trade
+
+            WHERE sgg_cd = #{sggCd}
+              AND deal_ym = #{statYm}
+              AND is_canceled = 0
+              AND full_cd REGEXP '^[0-9]{10}$'
+              AND LEFT(full_cd, 5) = #{sggCd}
+              AND house_type IN ('APT', 'ROW_HOUSE')
+              AND deal_amount &gt; 0
+              AND exclu_use_ar &gt; 0
+
+        ),
+
+        sale_stats AS (
+
+            SELECT
+                full_cd,
+                house_type,
+
+                AVG(deal_amount)
+                    AS avg_sale_price,
+
+                AVG(
+                    CASE
+                        WHEN rn IN (
+                            FLOOR((cnt + 1) / 2),
+                            FLOOR((cnt + 2) / 2)
+                        )
+                        THEN deal_amount
+                    END
+                ) AS median_sale_price,
+
+                AVG(
+                    deal_amount / exclu_use_ar
+                ) AS avg_sale_price_per_m2,
+
+                COUNT(*) AS sale_count
+
+            FROM sale_ranked
+
+            GROUP BY full_cd, house_type
+
+        ),
+
+        rent_ranked AS (
+
+            SELECT
+                full_cd,
+                house_type,
+                deposit,
+                exclu_use_ar,
+
+                ROW_NUMBER() OVER (
+                    PARTITION BY full_cd, house_type
+                    ORDER BY deposit, rent_trade_id
+                ) AS rn,
+
+                COUNT(*) OVER (
+                    PARTITION BY full_cd, house_type
+                ) AS cnt
+
+            FROM rent_trade
+
+            WHERE sgg_cd = #{sggCd}
+              AND deal_ym = #{statYm}
+              AND monthly_rent = 0
+              AND full_cd REGEXP '^[0-9]{10}$'
+              AND LEFT(full_cd, 5) = #{sggCd}
+              AND house_type IN ('APT', 'ROW_HOUSE')
+              AND deposit &gt; 0
+              AND exclu_use_ar &gt; 0
+
+        ),
+
+        rent_stats AS (
+
+            SELECT
+                full_cd,
+                house_type,
+
+                AVG(deposit)
+                    AS avg_jeonse_deposit,
+
+                AVG(
+                    CASE
+                        WHEN rn IN (
+                            FLOOR((cnt + 1) / 2),
+                            FLOOR((cnt + 2) / 2)
+                        )
+                        THEN deposit
+                    END
+                ) AS median_jeonse_deposit,
+
+                AVG(
+                    deposit / exclu_use_ar
+                ) AS avg_jeonse_price_per_m2,
+
+                COUNT(*) AS jeonse_count
+
+            FROM rent_ranked
+
+            GROUP BY full_cd, house_type
+
+        ),
+
+        region_keys AS (
+
+            SELECT full_cd, house_type
+            FROM sale_stats
+
+            UNION
+
+            SELECT full_cd, house_type
+            FROM rent_stats
+
+        )
+
+        SELECT
+
+            k.full_cd,
+
+            k.house_type,
+
+            #{statYm},
+
+            ROUND(s.avg_sale_price, 2),
+
+            ROUND(s.median_sale_price, 2),
+
+            ROUND(s.avg_sale_price_per_m2, 2),
+
+            ROUND(r.avg_jeonse_deposit, 2),
+
+            ROUND(r.median_jeonse_deposit, 2),
+
+            ROUND(r.avg_jeonse_price_per_m2, 2),
+
+            ROUND(
+                (
+                    r.avg_jeonse_price_per_m2
+                    / NULLIF(s.avg_sale_price_per_m2, 0)
+                ) * 100,
+                2
+            ),
+
+            COALESCE(s.sale_count, 0),
+
+            COALESCE(r.jeonse_count, 0),
+
+            CURRENT_TIMESTAMP
+
+        FROM region_keys k
+
+        LEFT JOIN sale_stats s
+            ON k.full_cd = s.full_cd
+           AND k.house_type = s.house_type
+
+        LEFT JOIN rent_stats r
+            ON k.full_cd = r.full_cd
+           AND k.house_type = r.house_type
+
+    </insert>
+
+
+    <!-- 시군구별 월간 통계 조회 -->
+    <select id="findByRegionAndMonth"
+        resultType="org.cloud.jeonse.dto.RegionStatsDTO">
+
+        SELECT *
+        FROM region_stats
+        WHERE LEFT(full_cd, 5) = #{sggCd}
+          AND stat_ym = #{statYm}
+        ORDER BY full_cd, house_type
+
+    </select>
+
+
+    <!-- 특정 법정동의 주택 유형별 시세 추이 -->
+    <select id="findByFullCdAndHouseType"
+        resultType="org.cloud.jeonse.dto.RegionStatsDTO">
+
+        SELECT *
+        FROM region_stats
+        WHERE full_cd = #{fullCd}
+          AND house_type = #{houseType}
+        ORDER BY stat_ym DESC
+
+    </select>
+
+</mapper>

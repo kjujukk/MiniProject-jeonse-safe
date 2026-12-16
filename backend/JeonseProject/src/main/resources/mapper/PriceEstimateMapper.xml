@@ -1,0 +1,204 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="org.cloud.jeonse.mapper.PriceEstimateMapper">
+
+
+    <!-- 공통 조회 컬럼 -->
+    <sql id="tradeColumns">
+
+        sale_trade_id,
+        deal_amount,
+        exclu_use_ar,
+        deal_date
+
+    </sql>
+
+
+    <!-- 공통 거래 조회 조건 -->
+    <sql id="validTradeCondition">
+
+        full_cd = #{request.fullCd}
+
+        AND house_type = #{request.houseType}
+
+        AND is_canceled = 0
+
+        AND deal_amount > 0
+
+        AND exclu_use_ar > 0
+
+        AND deal_date BETWEEN #{startDate}
+                          AND #{endDate}
+
+    </sql>
+
+
+<!-- 동일 건물 식별 조건 -->
+<sql id="sameBuildingCondition">
+
+    <choose>
+
+        <!-- 아파트 식별번호 우선 적용 -->
+        <when test="
+            request.houseType == 'APT'
+            and request.aptSeq != null
+            and request.aptSeq != ''
+        ">
+
+            AND apt_seq = #{request.aptSeq}
+
+        </when>
+
+
+        <!-- 연립·다세대 지번 및 건물명 기반 식별 -->
+        <when test="
+            request.houseType == 'ROW_HOUSE'
+            and request.jibunMain != null
+            and request.jibunMain != ''
+            and request.jibunSub != null
+            and request.jibunSub != ''
+            and request.buildingName != null
+            and request.buildingName != ''
+        ">
+
+            AND jibun_main = #{request.jibunMain}
+
+            AND jibun_sub = #{request.jibunSub}
+
+            AND REPLACE(
+                TRIM(building_nm), ' ', ''
+            ) = REPLACE(
+                TRIM(#{request.buildingName}), ' ', ''
+            )
+
+            <if test="
+                request.landType != null
+                and request.landType != ''
+            ">
+
+                AND (
+                    land_type = #{request.landType}
+                    OR land_type IS NULL
+                )
+
+            </if>
+
+        </when>
+
+
+        <!-- 아파트 식별번호가 없는 경우 -->
+        <when test="
+            request.houseType == 'APT'
+            and request.jibunMain != null
+            and request.jibunMain != ''
+            and request.jibunSub != null
+            and request.jibunSub != ''
+            and request.landType != null
+            and request.landType != ''
+            and request.buildingName != null
+            and request.buildingName != ''
+        ">
+
+            AND land_type = #{request.landType}
+
+            AND jibun_main = #{request.jibunMain}
+
+            AND jibun_sub = #{request.jibunSub}
+
+            AND REPLACE(
+                TRIM(building_nm), ' ', ''
+            ) = REPLACE(
+                TRIM(#{request.buildingName}), ' ', ''
+            )
+
+        </when>
+
+
+        <!-- 동일 건물 식별 정보 부족 -->
+        <otherwise>
+
+            AND 1 = 0
+
+        </otherwise>
+
+    </choose>
+
+</sql>
+
+
+    <!-- STEP 1. 동일 건물 유사 면적 -->
+    <select id="findSameBuildingArea"
+        resultType="org.cloud.jeonse.dto.PriceEstimateTradeDTO">
+
+        SELECT
+            <include refid="tradeColumns"/>
+
+        FROM sale_trade
+
+        WHERE
+            <include refid="validTradeCondition"/>
+
+            <include refid="sameBuildingCondition"/>
+
+            AND exclu_use_ar BETWEEN #{minArea}
+                                 AND #{maxArea}
+
+        ORDER BY
+            deal_date DESC,
+            sale_trade_id DESC
+
+        LIMIT 3
+
+    </select>
+
+
+    <!-- STEP 2. 동일 건물 전체 면적 -->
+    <select id="findSameBuildingTrades"
+        resultType="org.cloud.jeonse.dto.PriceEstimateTradeDTO">
+
+        SELECT
+            <include refid="tradeColumns"/>
+
+        FROM sale_trade
+
+        WHERE
+            <include refid="validTradeCondition"/>
+
+            <include refid="sameBuildingCondition"/>
+
+        ORDER BY
+            deal_date DESC,
+            sale_trade_id DESC
+
+    </select>
+
+
+    <!-- STEP 3. 주변 유사 주택 -->
+    <select id="findSimilarTrades"
+        resultType="org.cloud.jeonse.dto.PriceEstimateTradeDTO">
+
+        SELECT
+            <include refid="tradeColumns"/>
+
+        FROM sale_trade
+
+        WHERE
+            <include refid="validTradeCondition"/>
+
+            AND build_year BETWEEN #{minYear}
+                               AND #{maxYear}
+
+            AND exclu_use_ar BETWEEN #{minArea}
+                                 AND #{maxArea}
+
+        ORDER BY
+            deal_date DESC,
+            sale_trade_id DESC
+
+    </select>
+
+</mapper>

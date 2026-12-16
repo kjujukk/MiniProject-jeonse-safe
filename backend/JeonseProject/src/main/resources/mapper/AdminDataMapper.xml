@@ -1,0 +1,298 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="org.cloud.jeonse.mapper.AdminDataMapper">
+
+    <!-- =====================================
+         외부 데이터 적재 현황
+         ===================================== -->
+
+    <select id="findDataStatus"
+            resultType="org.cloud.jeonse.dto.AdminDataStatusDTO">
+
+        SELECT
+
+            'LEGAL_DONG' AS data_code,
+
+            '법정동 코드' AS data_name,
+
+            COUNT(*) AS total_count,
+
+            NULL AS earliest_period,
+
+            NULL AS latest_period,
+
+            NULL AS last_updated_at
+
+        FROM legal_dong_code
+
+        UNION ALL
+
+        SELECT
+
+            'SALE_TRADE',
+
+            '매매 실거래가',
+
+            COUNT(*),
+
+            MIN(CONCAT(deal_year, LPAD(deal_month, 2, '0'))),
+
+            MAX(CONCAT(deal_year, LPAD(deal_month, 2, '0'))),
+
+            DATE_FORMAT(
+                MAX(updated_at),
+                '%Y-%m-%d %H:%i:%s'
+            )
+
+        FROM sale_trade
+
+        UNION ALL
+
+        SELECT
+
+            'RENT_TRADE',
+
+            '전월세 실거래가',
+
+            COUNT(*),
+
+            MIN(CONCAT(deal_year, LPAD(deal_month, 2, '0'))),
+
+            MAX(CONCAT(deal_year, LPAD(deal_month, 2, '0'))),
+
+            DATE_FORMAT(
+                MAX(updated_at),
+                '%Y-%m-%d %H:%i:%s'
+            )
+
+        FROM rent_trade
+
+        UNION ALL
+
+        SELECT
+
+            'BUILDING',
+
+            '건축물대장 표제부',
+
+            COUNT(*),
+
+            NULL,
+
+            NULL,
+
+            DATE_FORMAT(
+                MAX(fetched_at),
+                '%Y-%m-%d %H:%i:%s'
+            )
+
+        FROM building_cache
+
+        UNION ALL
+
+        SELECT
+
+            'BUILDING_UNIT',
+
+            '건축물대장 전유부',
+
+            COUNT(*),
+
+            NULL,
+
+            NULL,
+
+            DATE_FORMAT(
+                MAX(fetched_at),
+                '%Y-%m-%d %H:%i:%s'
+            )
+
+        FROM building_unit_cache
+
+        UNION ALL
+
+        SELECT
+
+            'OFFICIAL_PRICE',
+
+            '공동주택 공시가격',
+
+            COUNT(*),
+
+            NULL,
+
+            NULL,
+
+            DATE_FORMAT(
+                MAX(fetched_at),
+                '%Y-%m-%d %H:%i:%s'
+            )
+
+        FROM official_price
+
+        UNION ALL
+
+        SELECT
+
+            'REGION_STATS',
+
+            '지역별 시세 통계',
+
+            COUNT(*),
+
+            MIN(stat_ym),
+
+            MAX(stat_ym),
+
+            DATE_FORMAT(
+                MAX(calculated_at),
+                '%Y-%m-%d %H:%i:%s'
+            )
+
+        FROM region_stats
+
+    </select>
+
+
+    <!-- =====================================
+         배치 검색 조건
+         ===================================== -->
+
+    <sql id="batchSearchCondition">
+
+        <where>
+
+            <if test="jobName != null and jobName != ''">
+
+                AND job_name = #{jobName}
+
+            </if>
+
+            <if test="status != null and status != ''">
+
+                AND status = #{status}
+
+            </if>
+
+            <if test="sggCd != null and sggCd != ''">
+
+                AND sgg_cd = #{sggCd}
+
+            </if>
+
+            <if test="targetYm != null and targetYm != ''">
+
+                AND target_ym = #{targetYm}
+
+            </if>
+
+        </where>
+
+    </sql>
+
+
+    <!-- =====================================
+         배치 공통 컬럼
+         ===================================== -->
+
+    <sql id="batchColumns">
+
+        batch_job_log_id,
+
+        job_name,
+
+        sgg_cd,
+
+        target_ym,
+
+        status,
+
+        total_count,
+
+        fetched_count,
+
+        saved_count,
+
+        failed_count,
+
+        retry_count,
+
+        error_message,
+
+        started_at,
+
+        finished_at,
+
+        created_at,
+
+        updated_at
+
+    </sql>
+
+
+    <!-- =====================================
+         배치 실행 목록
+         ===================================== -->
+
+    <select id="findBatchJobs"
+            resultType="org.cloud.jeonse.dto.BatchJobLogDTO">
+
+        SELECT
+
+            <include refid="batchColumns"/>
+
+        FROM batch_job_log
+
+        <include refid="batchSearchCondition"/>
+
+        ORDER BY
+
+            started_at DESC,
+
+            batch_job_log_id DESC
+
+        LIMIT #{size}
+
+        OFFSET #{offset}
+
+    </select>
+
+
+    <!-- =====================================
+         배치 전체 개수
+         ===================================== -->
+
+    <select id="countBatchJobs"
+            resultType="long">
+
+        SELECT COUNT(*)
+
+        FROM batch_job_log
+
+        <include refid="batchSearchCondition"/>
+
+    </select>
+
+
+    <!-- =====================================
+         배치 실행 상세
+         ===================================== -->
+
+    <select id="findBatchJobById"
+            resultType="org.cloud.jeonse.dto.BatchJobLogDTO">
+
+        SELECT
+
+            <include refid="batchColumns"/>
+
+        FROM batch_job_log
+
+        WHERE batch_job_log_id = #{jobId}
+
+    </select>
+
+</mapper>

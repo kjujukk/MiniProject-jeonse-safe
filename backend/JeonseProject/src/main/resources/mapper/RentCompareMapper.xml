@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="org.cloud.jeonse.mapper.RentCompareMapper">
+
+    <!-- 주변 유사 주택의 면적당 전세가격 조회 -->
+    <select id="findSimilarJeonseUnitPrices"
+        resultType="java.math.BigDecimal">
+
+        SELECT
+            CAST(
+                deposit AS DECIMAL(30, 8)
+            ) / exclu_use_ar AS unit_price
+
+        FROM rent_trade
+
+        WHERE full_cd = #{fullCd}
+
+          AND house_type = #{houseType}
+
+          AND monthly_rent = 0
+
+          AND deposit > 0
+
+          AND exclu_use_ar > 0
+
+          AND deal_date BETWEEN #{startDate}
+                            AND #{endDate}
+
+          AND exclu_use_ar BETWEEN #{minArea}
+                               AND #{maxArea}
+
+          AND build_year BETWEEN #{minYear}
+                             AND #{maxYear}
+
+        ORDER BY unit_price ASC
+
+    </select>
+
+</mapper>

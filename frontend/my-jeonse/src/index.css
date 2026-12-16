@@ -1,0 +1,115 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  font-family: "Pretendard", "Noto Sans KR", sans-serif;
+  color: #1f2937;
+  background-color: #ffffff;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* 숫자 입력란 증감 버튼 제거 */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type="number"] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+/* =====================================
+   관리자 테이블 공통 스타일
+   ===================================== */
+
+.admin-table-wrapper {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.admin-table {
+  width: 100%;
+  min-width: max-content;
+}
+
+/* 테이블 제목 중앙 정렬 */
+.admin-table th {
+  text-align: center;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+/* 테이블 데이터 중앙 정렬 */
+.admin-table td {
+  text-align: center;
+  vertical-align: middle;
+}
+
+/* 긴 텍스트가 포함된 열은 왼쪽 정렬 */
+.admin-table td:has(.text-left),
+.admin-table td:has(.break-all),
+.admin-table td:has(.truncate),
+.admin-table td:has(.line-clamp-2) {
+  text-align: left;
+}
+
+/* 관리 열 너비 확보 */
+.admin-table .admin-action-cell {
+  min-width: 168px;
+  white-space: nowrap;
+}
+
+/* 관리 열 제목 중앙 정렬 */
+.admin-table th.admin-action-cell {
+  text-align: center;
+}
+
+/* 관리 버튼 영역 왼쪽 정렬 */
+.admin-table td.admin-action-cell {
+  text-align: left;
+}
+
+.admin-table-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+  gap: 8px;
+  width: 144px;
+  margin: 0 auto;
+}
+
+/* 관리 버튼 크기 통일 */
+.admin-table-actions .btn {
+  flex-shrink: 0;
+  width: 68px;
+  min-width: 68px;
+  white-space: nowrap;
+}
+
+/* 배치 관리 버튼 중앙 정렬 */
+.admin-table-actions.admin-batch-actions {
+  justify-content: center;
+}

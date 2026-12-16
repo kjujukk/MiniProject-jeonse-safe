@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="org.cloud.jeonse.mapper.AdminMemberMapper">
+
+    <!-- =====================================
+         회원 검색 공통 조건
+         ===================================== -->
+
+    <sql id="memberSearchCondition">
+
+        <where>
+
+            <!-- 이메일 또는 닉네임 검색 -->
+
+            <if test="keyword != null and keyword != ''">
+
+                AND (
+                    m.email LIKE CONCAT('%', #{keyword}, '%')
+
+                    OR
+
+                    m.nickname LIKE CONCAT('%', #{keyword}, '%')
+                )
+
+            </if>
+
+            <!-- 회원 권한 필터링 -->
+
+            <if test="role != null and role != ''">
+
+                AND m.role = #{role}
+
+            </if>
+
+            <!-- 회원 상태 필터링 -->
+
+            <choose>
+
+                <when test='status == "ACTIVE"'>
+
+                    AND m.is_deleted = 0
+
+                </when>
+
+                <when test='status == "DELETED"'>
+
+                    AND m.is_deleted = 1
+
+                </when>
+
+            </choose>
+
+        </where>
+
+    </sql>
+
+
+    <!-- =====================================
+         관리자 회원 목록 조회
+         ===================================== -->
+
+    <select id="findMembers"
+            parameterType="org.cloud.jeonse.dto.AdminMemberSearchDTO"
+            resultType="org.cloud.jeonse.dto.AdminMemberResponseDTO">
+
+        SELECT
+
+            m.member_id,
+
+            m.email,
+
+            m.nickname,
+
+            m.role,
+
+            m.provider,
+
+            m.is_deleted,
+
+            m.created_at,
+
+            m.updated_at
+
+        FROM member m
+
+        <include refid="memberSearchCondition"/>
+
+        ORDER BY
+
+            m.created_at DESC,
+
+            m.member_id DESC
+
+        LIMIT #{size}
+
+        OFFSET #{offset}
+
+    </select>
+
+
+    <!-- =====================================
+         검색 조건에 해당하는 회원 수
+         ===================================== -->
+
+    <select id="countMembers"
+            parameterType="org.cloud.jeonse.dto.AdminMemberSearchDTO"
+            resultType="long">
+
+        SELECT COUNT(*)
+
+        FROM member m
+
+        <include refid="memberSearchCondition"/>
+
+    </select>
+
+</mapper>

@@ -1,0 +1,232 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="org.cloud.jeonse.mapper.DiagnosisMapper">
+
+    <!-- 종합 진단 결과 저장 -->
+    <insert id="insertDiagnosis"
+        parameterType="org.cloud.jeonse.dto.DiagnosisDTO"
+        useGeneratedKeys="true"
+        keyProperty="diagnosisId"
+        keyColumn="diagnosis_id">
+
+        INSERT INTO diagnosis (
+            member_id,
+            analysis_token_hash,
+            building_id,
+            building_unit_id,
+            address_road,
+            address_jibun,
+            bd_mgt_sn,
+            full_cd,
+            sgg_cd,
+            umd_nm,
+            land_type,
+            jibun_main,
+            jibun_sub,
+            pnu,
+            building_nm,
+            building_dong,
+            unit_ho,
+            house_type,
+            house_sub_type,
+            exclu_use_ar,
+            area_source,
+            deposit,
+            monthly_rent,
+            senior_claim,
+            estimated_sale_price,
+            estimation_method,
+            estimation_sample_count,
+            estimation_confidence,
+            jeonse_ratio,
+            debt_ratio,
+            nearby_deposit,
+            nearby_sample_count,
+            nearby_ratio,
+            official_price_won,
+            official_base_year,
+            official_base_month,
+            guarantee_limit,
+            purpose_nm,
+            approval_date,
+            is_violation,
+            total_score,
+            max_score,
+            risk_grade,
+            data_coverage,
+            rule_version,
+            evidence_json,
+            analyzed_at
+        )
+        VALUES (
+            #{memberId},
+            #{analysisTokenHash},
+            #{buildingId},
+            #{buildingUnitId},
+            #{addressRoad},
+            #{addressJibun},
+            #{bdMgtSn},
+            #{fullCd},
+            #{sggCd},
+            #{umdNm},
+            #{landType},
+            #{jibunMain},
+            #{jibunSub},
+            #{pnu},
+            #{buildingNm},
+            #{buildingDong},
+            #{unitHo},
+            #{houseType},
+            #{houseSubType},
+            #{excluUseAr},
+            #{areaSource},
+            #{deposit},
+            #{monthlyRent},
+            #{seniorClaim},
+            #{estimatedSalePrice},
+            #{estimationMethod},
+            #{estimationSampleCount},
+            #{estimationConfidence},
+            #{jeonseRatio},
+            #{debtRatio},
+            #{nearbyDeposit},
+            #{nearbySampleCount},
+            #{nearbyRatio},
+            #{officialPriceWon},
+            #{officialBaseYear},
+            #{officialBaseMonth},
+            #{guaranteeLimit},
+            #{purposeNm},
+            #{approvalDate},
+            #{isViolation},
+            #{totalScore},
+            #{maxScore},
+            #{riskGrade},
+            #{dataCoverage},
+            #{ruleVersion},
+            #{evidenceJson},
+            #{analyzedAt}
+        )
+
+    </insert>
+
+
+    <!-- 항목별 진단 결과 저장 -->
+    <insert id="insertDiagnosisItem"
+        parameterType="org.cloud.jeonse.dto.DiagnosisItemDTO"
+        useGeneratedKeys="true"
+        keyProperty="diagnosisItemId"
+        keyColumn="diagnosis_item_id">
+
+        INSERT INTO diagnosis_item (
+            diagnosis_id,
+            item_code,
+            item_name,
+            measured_value,
+            risk_level,
+            score,
+            max_score,
+            description,
+            recommendation,
+            sort_order
+        )
+        VALUES (
+            #{diagnosisId},
+            #{itemCode},
+            #{itemName},
+            #{measuredValue},
+            #{riskLevel},
+            #{score},
+            #{maxScore},
+            #{description},
+            #{recommendation},
+            #{sortOrder}
+        )
+
+    </insert>
+
+
+    <!-- 토큰 중복 저장 확인 -->
+    <select id="findByTokenHash"
+        resultType="org.cloud.jeonse.dto.DiagnosisDTO">
+
+        SELECT *
+        FROM diagnosis
+        WHERE analysis_token_hash = #{analysisTokenHash}
+
+    </select>
+
+
+    <!-- 회원별 진단 이력 목록 조회 -->
+    <select id="findByMemberId"
+        resultType="org.cloud.jeonse.dto.DiagnosisDTO">
+
+        SELECT
+            diagnosis_id,
+            member_id,
+            address_road,
+            building_nm,
+            building_dong,
+            unit_ho,
+            house_type,
+            house_sub_type,
+            exclu_use_ar,
+            deposit,
+            estimated_sale_price,
+            total_score,
+            max_score,
+            risk_grade,
+            data_coverage,
+            analyzed_at,
+            created_at
+        FROM diagnosis
+        WHERE member_id = #{memberId}
+        ORDER BY created_at DESC, diagnosis_id DESC
+        LIMIT #{size} OFFSET #{offset}
+
+    </select>
+
+
+    <!-- 회원별 전체 진단 이력 개수 -->
+    <select id="countByMemberId"
+        resultType="long">
+
+        SELECT COUNT(*)
+        FROM diagnosis
+        WHERE member_id = #{memberId}
+
+    </select>
+
+
+    <!-- 본인의 진단 이력 상세 조회 -->
+    <select id="findByIdAndMemberId"
+        resultType="org.cloud.jeonse.dto.DiagnosisDTO">
+
+        SELECT *
+        FROM diagnosis
+        WHERE diagnosis_id = #{diagnosisId}
+          AND member_id = #{memberId}
+
+    </select>
+
+
+    <!-- 본인의 항목별 진단 결과 조회 -->
+    <select id="findItemsByDiagnosisId"
+        resultType="org.cloud.jeonse.dto.DiagnosisItemDTO">
+
+        SELECT i.*
+        FROM diagnosis_item i
+        INNER JOIN diagnosis d
+            ON i.diagnosis_id = d.diagnosis_id
+        WHERE i.diagnosis_id = #{diagnosisId}
+          AND d.member_id = #{memberId}
+        ORDER BY i.sort_order ASC,
+                 i.diagnosis_item_id ASC
+
+    </select>
+
+</mapper>
